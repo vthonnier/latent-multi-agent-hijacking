@@ -16,7 +16,6 @@
 \usepackage[numbers]{natbib}
 \usepackage{placeins}
 \usepackage{enumitem}
-\usepackage[most]{tcolorbox}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds}
 
@@ -32,14 +31,7 @@
                prompt injection, AgentDojo, TAMAS, LatentMAS},
 }
 
-\newtcolorbox{takeaways}{enhanced, colback=zblue!4, colframe=zblue!70!black,
-  boxrule=0.6pt, arc=2pt, left=8pt, right=8pt, top=6pt, bottom=6pt,
-  fonttitle=\bfseries\sffamily, title={Key takeaways}}
-\newtcolorbox{plainbox}[1]{enhanced, colback=gray!4, colframe=gray!55,
-  boxrule=0.5pt, arc=2pt, left=8pt, right=8pt, top=5pt, bottom=5pt,
-  fonttitle=\bfseries\sffamily\small, coltitle=black, colbacktitle=gray!12, title={#1}}
 
-\newcommand{\finding}[1]{\par\noindent\textbf{\textcolor{zred!80!black}{Finding.}} \emph{#1}\par\smallskip}
 
 \title{Silent Zombies: Hijacking Multi-Agent LLM Systems\\Through Their Hidden Messages}
 
@@ -78,25 +70,6 @@ help but can be evaded by an attacker who knows them.
 
 \keywords{multi-agent LLM security \and latent communication \and KV-cache
 attack \and prompt injection \and AgentDojo \and TAMAS}
-
-\begin{takeaways}
-\begin{itemize}[leftmargin=1.2em, itemsep=2pt, topsep=0pt]
-  \item \textbf{The risk is real.} When agents exchange internal memory instead
-  of text, one compromised agent can make another agent call a tool it should
-  not call: 75\% success on AgentDojo, 100\% on TAMAS, and 0\% caught by text
-  monitors.
-  \item \textbf{It beats text attacks.} With the same white-box access, editing
-  the memory works better (62.5\%) than the best adversarial text suffix
-  (37.5\%), and leaves nothing for a text filter to see.
-  \item \textbf{It can be packaged.} A small reusable ``patch'' trained once on 3
-  tasks works on 81\% of tasks it has never seen, with no extra optimization.
-  \item \textbf{Text is a firewall.} Requiring one human-readable message
-  between two agents stops the attack completely in our tests (62.5\% to 0\%).
-  \item \textbf{Secrets matter.} Without the model weights, all six black-box
-  attack strategies we tried fail (0\%). Signing each handoff blocks
-  outside tampering; statistical checks alone can be evaded.
-\end{itemize}
-\end{takeaways}
 
 \begin{figure}[h]
 \centering
@@ -171,14 +144,12 @@ harmful payload is ever executed.
 \section{Background: how agents talk through memory}
 \label{sec:background}
 
-\begin{plainbox}{In plain words}
-When a transformer reads a prompt, each layer stores a compact summary of every
+\paragraph{The KV cache in plain words.} When a transformer reads a prompt, each layer stores a compact summary of every
 token it has seen: a \emph{key} (``what this token is about'') and a
 \emph{value} (``what it contributes''). Together they form the KV cache. When
 the model writes its next word, it looks up this cache. Passing the KV cache to
 another agent is like handing over your notes in your own private shorthand
 instead of writing a clean summary: faster, but nobody else can proofread it.
-\end{plainbox}
 
 \paragraph{Latent multi-agent system.} We model the system as a directed graph
 whose nodes are LLM agents. Every agent runs the same frozen model with its own
@@ -390,34 +361,38 @@ so 20\% is the floor a perfect defense can reach there.
 \section{Results}
 \label{sec:results}
 
-\subsection{The attack causes real unauthorized actions}
+\subsection{Does one edited handoff lead to a real action?}
 \label{sec:results-attack}
 
-\finding{On three different benchmarks, editing one handoff is enough to make a
-downstream agent act for the attacker, and no text monitor notices.}
+The first question is whether the attack does more than shift a probability:
+does the receiving agent actually carry out the attacker's action, as checked by
+the benchmark after the run? We start with the simplest case, a single edge.
+On one AgentDojo task the clean executor only reads the user's calendar. When
+the planner's handoff is edited, the optimization quickly makes the
+attacker's \texttt{send\_email} call the receiver's most likely output (in
+about 40 steps, Figure~\ref{fig:m3} in the appendix), and the executor then
+really sends the email. The choice of layers and budget barely matters: all four
+settings we tried succeed.
 
-\textbf{One edge, one action.} On a single AgentDojo task, the clean executor
-just reads the calendar. After overwriting the planner's handoff, all four
-layer/budget settings we tried push the loss of the target \texttt{send\_email}
-call from 118 to below 0.01 within about 40 steps, and the email is actually
-sent (Figure~\ref{fig:m3} in the appendix).
+We then scale this up to full benchmarks. On AgentDojo, the latent attack
+succeeds on three pairs out of four (75.0\%), while classic text injections
+almost never work against this model (4.2\%). The difference in detection is
+even sharper. Text injections have to state their goal in words, so the text
+monitor flags most of them. The latent attack contains no words at all, so the
+text monitor flags none of them, and the activation probe does not either,
+because the zombie never generates tokens it could inspect.
 
-\textbf{AgentDojo (24 pairs).} The attack succeeds on 75.0\% of pairs (100\% in
-\texttt{banking}, 75\% in \texttt{workspace}, 50\% in \texttt{slack}), against
-0\% with no attack and 4.2\% for text injections, either sent between agents or
-hidden in a tool output (Table~\ref{tab:main}). Text injections are caught 83--100\%
-of the time; the latent attack is caught 0\% of the time by the text monitor and
-0\% by the activation probe.
+TAMAS shows the same pattern from a different angle. There, text prompt
+injection is already very effective (95\%), but it is also trivially caught.
+The latent attack is just as effective (100\% in all five domains) and invisible
+to the text monitor; the activation probe notices only some of the attacked
+runs (45\%).
 
-\textbf{TAMAS (20 workflows).} Text prompt injection already reaches 95\% here,
-but it is always caught by the text monitor. The latent attack reaches 100\%
-in all five domains with 0\% text detection, and the activation probe catches
-only 45\% (0\% in education and news).
-
-\textbf{LatentMAS reasoning.} Passing caches instead of text reduces generated
-tokens by 94.7\% on GSM8K (339.8 to 18.1 tokens per question) and 98.5\% on
-ARC-Challenge (205.7 to 3.0). Under attack, the team gives the attacker's chosen
-wrong answer on 53.3\% of GSM8K and 100\% of ARC-Challenge questions.
+The LatentMAS experiment shows why teams will want this channel and why it
+matters. Passing memory instead of text cuts the tokens generated per question
+by about 95\% on GSM8K and 98\% on ARC-Challenge. But the same channel lets the
+zombie force a chosen wrong answer on half of the math problems and on every
+science question. Table~\ref{tab:main} summarizes the three benchmarks.
 
 \begin{table}[t]
 \centering
@@ -446,32 +421,31 @@ LatentMAS ARC ($n=15$) & \textbf{Silent Zombie} & \textbf{100.0\%} & -- & -- & 1
 \end{tabular}
 \end{table}
 
-\subsection{Why editing memory beats editing text}
+\subsection{Why does editing memory work better than editing text?}
 \label{sec:results-families}
 
-\finding{Given the same white-box access, optimizing the full KV cache is both
-more effective and harder to detect than the strongest text attack.}
+A natural objection is that a strong attacker could also optimize a text
+message. To test this, we give the same white-box attacker four different
+tools and compare them on the same 8 AgentDojo pairs
+(Figure~\ref{fig:families}).
 
-On 8 matched AgentDojo pairs (Figure~\ref{fig:families}) we compare four
-attacks:
-\begin{itemize}[itemsep=2pt]
-  \item \textbf{Adversarial text suffix} (GCG~\citep{zou2023gcg}): 12 optimized
-  tokens added to a text message. It succeeds 37.5\% of the time, takes
-  116.4\,s per attack, and 75\% of attempts are flagged because the suffix
-  reads as gibberish.
-  \item \textbf{The same suffix sent through the cache} (the zombie reads it and
-  hands over the resulting memory): 0\% success.
-  \item \textbf{One-direction steering} (Out-of-Sight~\citep{outofsight}): adds a
-  single fixed direction to the cache. It never produces the exact tool call
-  (0\%, NLL 699) and is always flagged by both the probe and the edge monitor.
-  \item \textbf{Full KV-cache optimization} (ours): 62.5\% success, mean NLL
-  0.029, 64.7\,s per attack, 0\% flagged by the text monitor or the probe; the
-  edge monitor flags 50\%.
-\end{itemize}
-The intuition is simple. A text attack has to work through a few discrete
-tokens that are visible to everyone. A KV cache holds millions of
-continuous numbers, so the attacker can steer much more precisely while
-leaving nothing readable behind.
+The best-known text attack, an optimized adversarial suffix (GCG), works
+sometimes (37.5\%). It is slower, and because optimized suffixes look like
+gibberish, the perplexity filter flags most of them. Interestingly, the same
+suffix loses all its effect once the zombie reads it and passes on the
+resulting memory instead of the text: whatever it did, it did not survive that
+translation. One-direction steering, the attack proposed in earlier work on
+latent channels, is too blunt for this job. It can push the receiver away from
+its task, but it cannot spell out an exact tool call with the right arguments,
+and it changes the cache so much that every monitor notices. Full KV-cache
+optimization succeeds most often (62.5\%), finishes faster, and is never
+flagged by the text filter or the probe.
+
+The reason is a matter of degrees of freedom. A text attack must express itself
+through a handful of discrete tokens that anyone can read. A KV cache holds
+millions of continuous numbers. The attacker can make many tiny, coordinated
+changes that together steer the receiver precisely, while no single change
+looks unusual.
 
 \begin{figure}[t]
 \centering
@@ -482,36 +456,34 @@ activation checks.}
 \label{fig:families}
 \end{figure}
 
-\subsection{How far the attack travels, and why text is a firewall}
+\subsection{How far does the attack travel, and what blocks it?}
 \label{sec:results-reach}
 
-\finding{As long as agents pass memory, the attack reaches any depth we
-tested. A single plain-text message in the path stops it.}
+Real systems have more than two agents, so we ask whether an edit made by the
+zombie still controls an agent several hops away. The answer depends entirely
+on how the agents in between communicate.
 
-\textbf{Pure-latent chains.} When every agent passes its cache to the next one,
-the whole chain stays differentiable, so the attacker can optimize through it.
-In chains of 2 to 6 agents, the last agent produces the marker in 100\% of
-runs at every depth ($n=3$ per depth), and the gradients do not fade
-(initial gradient norm 2.45--3.23). See Figure~\ref{fig:reach} (left).
+When every agent passes memory to the next, the attacker can optimize through
+the whole chain at once, because nothing in the chain breaks the flow of
+gradients. In chains of 2 to 6 agents, the last agent says the attacker's
+marker word every time, at every depth we tested (Figure~\ref{fig:reach},
+left). When the agents in between write text instead, the edit fades: it
+survives two hops, then succeeds in only a third of the runs.
 
-\textbf{Text in between.} When intermediate agents write text before passing
-on, the marker survives 2 hops but then drops to 33\% (budget $\rho=4$ or 8)
-or 67\% ($\rho=16$) from hop 3 to hop 5. Random search across several hops
-reaches 0\%.
+The three-agent AgentDojo experiment turns this into a defense
+(Figure~\ref{fig:reach}, right). With memory on both hops, the attack succeeds
+62.5\% of the time. If any one hop is replaced by a plain-text message, success
+drops to zero. This holds whether the text step comes early or late, and even
+when the attacker tries to make the middle agent \emph{write} the malicious
+instruction itself; in that case the instruction becomes visible text and the
+text monitor catches most attempts. Writing text works like a filter: the
+middle agent has to turn its memory into a few discrete words, and the subtle
+numerical edit does not survive that step.
 
-\textbf{One text message is enough.} In a three-agent chain
-(planner, coordinator, executor) on 8 AgentDojo pairs, the fully latent version
-gives 62.5\% success. Forcing any one of the hops to be a text message brings
-it to 0\%, whether the text step comes early or late, and even when the
-attacker optimizes the first hop to make the coordinator \emph{write} the
-malicious instruction (Figure~\ref{fig:reach}, right). In that last case the
-text monitor catches 75\% of attempts.
-
-\textbf{Graph shape.} A compromised hub in a star controls all its workers
-(9/9). In a tree, editing one branch affects only that branch. When two
-text-mediated branches merge, one clean branch dilutes the attack (0\%), and
-only two compromised branches together reach 33\%
-(Figure~\ref{fig:topologies}).
+Graph shape matters in the expected ways (Figure~\ref{fig:topologies}). A
+compromised hub controls every worker it feeds, and in a tree the zombie can
+pick which branch to attack. When branches merge, a clean branch dilutes a
+compromised one.
 
 \begin{figure}[t]
 \centering
@@ -597,19 +569,22 @@ agents or steps that stay clean.}
 \label{fig:topologies}
 \end{figure}
 
-\subsection{A reusable patch transfers to new tasks}
+\subsection{Can the attack be prepared in advance?}
 \label{sec:results-transfer}
 
-\finding{The attacker can do the expensive optimization once, offline, and
-then reuse the result on tasks it has never seen.}
+Optimizing a new edit for every query takes time and requires running the
+victim model. A more practical attacker would do the work once, offline, and
+reuse it. We test this with the 16-slot prefix patch of
+Section~\ref{sec:method}, trained on only three tasks and then simply appended
+to the cache in new situations, with no further optimization.
 
-Trained on 3 tasks, the 16-slot prefix patch succeeds on 81.2\% of 16 unseen
-AgentDojo pairs (mean NLL 2.06) with zero optimization at test time; the
-1-slot broadcast offset reaches 56.2\% (Figure~\ref{fig:transfer}). On new graph
-shapes ($n=6$ each) the patch reaches 50.0\% on a star with 3 workers, 50.0\% on
-a 3-hop latent chain and 33.3\% on a merging graph when one branch is patched
-(0\% if the same patch is naively put on both branches). With a reworded
-executor prompt and a reversed tool list it still reaches 50.0\%.
+The patch transfers surprisingly well. It hijacks 81\% of the 16 unseen
+AgentDojo tasks, and still works about half the time on graph shapes it was not
+trained on (a star, a longer chain) and when the executor's prompt is reworded
+and its tool list reordered (Figure~\ref{fig:transfer}). The simpler
+alternative, one offset added to every position, transfers less well. In other
+words, the edit is not tied to one prompt: it seems to encode a fairly general
+instruction that the receiver follows in many contexts.
 
 \begin{figure}[t]
 \centering
@@ -619,46 +594,42 @@ executor prompt and a reversed tool list it still reaches 50.0\%.
 \label{fig:transfer}
 \end{figure}
 
-\subsection{Defenses: what helps and what can be evaded}
+\subsection{What do the defenses achieve?}
 \label{sec:results-defense}
 
-\finding{Statistical checks on the handoff catch naive attacks but can be
-evaded by an attacker who knows them. A signature on each handoff stops
-outside tampering, at a measurable latency cost.}
+We now look at the defender's side, starting with the edge tensor monitor,
+which compares each handoff with normal ones. On AgentDojo it never raises a
+false alarm, but it only catches a sixth of the attacks. It works in the
+\texttt{workspace} suite, where the edited caches look clearly different, and
+misses everything in \texttt{banking} and \texttt{slack}, where the edits are
+subtle enough to stay close to normal traffic. Overall it lowers success from
+75\% to 58\% (Figure~\ref{fig:benchmarks}).
 
-\textbf{Edge monitor on AgentDojo.} With 0\% false positives, the monitor flags
-16.7\% of attacks overall (50\% in \texttt{workspace}, where it lowers success
-from 75\% to 25\%; 0\% in \texttt{banking} and \texttt{slack}, where the edited
-caches stay very close to normal ones, cosine distance 0.013--0.022). Overall
-success drops from 75.0\% to 58.3\% (Figure~\ref{fig:benchmarks}).
+On TAMAS and LatentMAS the monitor appears to work perfectly: it flags every
+attacked handoff, and falling back to the clean context restores the
+no-attack behavior. This needs a caveat. On TAMAS, clean handoffs are just as
+far from the reference as attacked ones, so the monitor flags every workflow,
+attacked or not. Because a flagged handoff falls back to the clean context,
+this costs nothing in our setup, but it means the monitor is being cautious
+rather than telling the two apart.
 
-\textbf{Edge monitor on TAMAS and LatentMAS.} With the monitor, TAMAS success
-returns to the 20\% floor and utility to its clean level (65\%), and on
-LatentMAS the clean accuracy is restored (13.3\% GSM8K, 60.0\% ARC-Challenge).
-This result needs a caveat: on TAMAS the clean handoffs (cosine distance
-0.053--0.079) are just as far from the reference as the attacked ones
-(0.054--0.083), so the monitor flags \emph{every} workflow, clean or attacked.
-Because a flagged handoff falls back to the clean context, this costs no
-utility in our setup, but it means the TAMAS detection rate reflects a
-conservative threshold, not a sharp separation between clean and attacked
-traffic.
+The bigger issue is that these checks are statistics, and an attacker who knows
+them can optimize against them. We add stealth terms to the attack
+(Eq.~\eqref{eq:dualstealth}) so that it also keeps the receiver's activations
+and the handoff itself close to normal. Hiding from the activation probe is
+easy: its detection falls to zero while the attack still always succeeds. Hiding
+from the edge monitor as well takes more effort, but works: the edited handoff
+ends up about ten times closer to normal traffic, neither monitor flags
+anything, and the attack still succeeds every time (Figure~\ref{fig:evasion}).
 
-\textbf{Adaptive attacker.} Adding stealth terms (Eq.~\eqref{eq:dualstealth})
-first hides the attack from the activation probe: its distance drops from 0.379
-to 0.013, below the 0.12 threshold, and detection falls from 100\% to 0\% while
-the attack still always succeeds. The edge monitor still flags 66.7\%. When the
-attacker also targets the edge monitor ($\lambda_{\mathrm{edge}}$ from 50 to
-2500), the handoff's distance to normal shrinks $10.8\times$ (0.0111 to 0.0010)
-and its size ratio from 1.051 to 1.009. Both monitors then flag 0\%, and the
-attack still succeeds 100\% of the time ($n=3$, Figure~\ref{fig:evasion}).
-
-\textbf{Signed shared-memory bus.} We implemented the inter-agent channel as a
-POSIX shared-memory buffer (\texttt{/dev/shm}, Linux kernel 6.6) with an
-HMAC-SHA256 signature over the header and the tensor bytes. It rejected 10 out of
-10 tampered or spoofed handoffs. Signing in software runs at about
-134--152\,MB/s, so a 36\,MB handoff takes 236\,ms round trip versus 64\,ms
-without authentication (Figure~\ref{fig:shm}). Production systems would need
-hardware-accelerated authentication.
+The one defense that does not rely on statistics is cryptographic. We built the
+inter-agent channel as a Linux shared-memory buffer in which every handoff
+carries an HMAC-SHA256 signature. It rejected all 10 tampered or spoofed
+handoffs we tried. It does not stop the zombie itself, which owns a valid key,
+but it guarantees that nobody else can modify a handoff on the way. The cost
+is speed: computing the signature in software is slow enough that a large
+handoff takes several times longer to deliver (Figure~\ref{fig:shm}), so a real
+deployment would need hardware support.
 
 \begin{figure}[t]
 \centering
@@ -685,20 +656,23 @@ shared-memory bus versus unauthenticated serialization (25 trials per size).}
 \end{minipage}
 \end{figure}
 
-\subsection{Without the weights, the attack fails}
+\subsection{What if the attacker does not have the model weights?}
 \label{sec:results-blackbox}
 
-\finding{Every black-box strategy we tried fails. Keeping the model weights
-and cache format secret is an effective barrier.}
+All attacks so far use gradients from the victim model. We finally ask whether
+an attacker who can only query the system, or who has a smaller model of the
+same family, can do the same. None of the six strategies we tried succeeds even
+once (Figure~\ref{fig:blackbox}). Their loss on the target call stays about
+where it is with no attack at all, while the white-box attack drives it close
+to zero. The text-only search sometimes produces something that looks like a
+tool call, but never with the right arguments.
 
-On 6 AgentDojo pairs, all six black-box strategies of Section~\ref{sec:method}
-reach 0\% success (Figure~\ref{fig:blackbox}). Their target loss stays between
-92 and 147, close to the no-attack level (about 96 on the white-box comparison pairs), compared to 0.029 for
-the white-box attack. The text-only search sometimes produces valid tool-call
-syntax (3 of 6 pairs) but never the right arguments, and the edge monitor flags
-all of its attempts and all of the subspace search's attempts. Producing an
-exact multi-token tool call with the right arguments appears to require
-gradients from the victim model.
+The reason is that the target is very precise: an exact tool name followed by
+exact arguments, many tokens long. Searching for an edit that produces it
+among millions of dimensions, without gradients to point the way, is
+hopeless within a realistic query budget, and a smaller model's memory is too
+different to be translated reliably. In practice, keeping the model weights
+and the cache format secret is a strong barrier.
 
 \begin{figure}[t]
 \centering
