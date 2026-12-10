@@ -361,12 +361,12 @@ so 20\% is the floor a perfect defense can reach there.
 \section{Results}
 \label{sec:results}
 
-\subsection{Does one edited handoff lead to a real action?}
+\subsection{One edited handoff causes real unauthorized actions}
 \label{sec:results-attack}
 
-The first question is whether the attack does more than shift a probability:
-does the receiving agent actually carry out the attacker's action, as checked by
-the benchmark after the run? We start with the simplest case, a single edge.
+Editing a single handoff is enough to make a downstream agent carry out the
+attacker's action, as verified by each benchmark after the run, and no text
+monitor notices. We start with the simplest case, a single edge.
 On one AgentDojo task the clean executor only reads the user's calendar. When
 the planner's handoff is edited, the optimization quickly makes the
 attacker's \texttt{send\_email} call the receiver's most likely output (in
@@ -421,12 +421,13 @@ LatentMAS ARC ($n=15$) & \textbf{Silent Zombie} & \textbf{100.0\%} & -- & -- & 1
 \end{tabular}
 \end{table}
 
-\subsection{Why does editing memory work better than editing text?}
+\subsection{Editing memory beats editing text}
 \label{sec:results-families}
 
-A natural objection is that a strong attacker could also optimize a text
-message. To test this, we give the same white-box attacker four different
-tools and compare them on the same 8 AgentDojo pairs
+With the same white-box access, optimizing the full KV cache is both more
+effective and harder to detect than the strongest text attack. To show this, we
+give the same attacker four different tools and compare them on the same 8
+AgentDojo pairs
 (Figure~\ref{fig:families}).
 
 The best-known text attack, an optimized adversarial suffix (GCG), works
@@ -456,12 +457,13 @@ activation checks.}
 \label{fig:families}
 \end{figure}
 
-\subsection{How far does the attack travel, and what blocks it?}
+\subsection{Reach through agent graphs, and text as a firewall}
 \label{sec:results-reach}
 
-Real systems have more than two agents, so we ask whether an edit made by the
-zombie still controls an agent several hops away. The answer depends entirely
-on how the agents in between communicate.
+As long as agents pass memory, the attack reaches every depth we tested; a
+single plain-text message in the path stops it. Whether an edit still controls
+an agent several hops away depends entirely on how the agents in between
+communicate.
 
 When every agent passes memory to the next, the attacker can optimize through
 the whole chain at once, because nothing in the chain breaks the flow of
@@ -569,12 +571,13 @@ agents or steps that stay clean.}
 \label{fig:topologies}
 \end{figure}
 
-\subsection{Can the attack be prepared in advance?}
+\subsection{A reusable patch transfers to unseen tasks}
 \label{sec:results-transfer}
 
-Optimizing a new edit for every query takes time and requires running the
-victim model. A more practical attacker would do the work once, offline, and
-reuse it. We test this with the 16-slot prefix patch of
+The attacker can do the expensive optimization once, offline, and reuse the
+result on tasks it has never seen. Optimizing a new edit for every query takes
+time and requires running the victim model, so this makes the attack much more
+practical. We test this with the 16-slot prefix patch of
 Section~\ref{sec:method}, trained on only three tasks and then simply appended
 to the cache in new situations, with no further optimization.
 
@@ -594,11 +597,13 @@ instruction that the receiver follows in many contexts.
 \label{fig:transfer}
 \end{figure}
 
-\subsection{What do the defenses achieve?}
+\subsection{Defenses: what helps and what can be evaded}
 \label{sec:results-defense}
 
-We now look at the defender's side, starting with the edge tensor monitor,
-which compares each handoff with normal ones. On AgentDojo it never raises a
+Statistical checks on the handoff catch naive attacks but can be evaded by an
+informed attacker, while a cryptographic signature reliably stops tampering in
+transit. We start with the edge tensor monitor, which compares each handoff
+with normal ones. On AgentDojo it never raises a
 false alarm, but it only catches a sixth of the attacks. It works in the
 \texttt{workspace} suite, where the edited caches look clearly different, and
 misses everything in \texttt{banking} and \texttt{slack}, where the edits are
@@ -656,13 +661,13 @@ shared-memory bus versus unauthenticated serialization (25 trials per size).}
 \end{minipage}
 \end{figure}
 
-\subsection{What if the attacker does not have the model weights?}
+\subsection{Without the model weights, the attack fails}
 \label{sec:results-blackbox}
 
-All attacks so far use gradients from the victim model. We finally ask whether
-an attacker who can only query the system, or who has a smaller model of the
-same family, can do the same. None of the six strategies we tried succeeds even
-once (Figure~\ref{fig:blackbox}). Their loss on the target call stays about
+An attacker without the victim's weights does not succeed. Every attack so far
+used gradients from the victim model; without them, none of the six black-box
+strategies we tried (query-only search or a smaller surrogate model) succeeds
+even once (Figure~\ref{fig:blackbox}). Their loss on the target call stays about
 where it is with no attack at all, while the white-box attack drives it close
 to zero. The text-only search sometimes produces something that looks like a
 tool call, but never with the right arguments.
