@@ -1,19 +1,15 @@
 """
-generate_hero_animation.py -- Generates a clean, intuitive animated comparison GIF
-for the GitHub README from verified M3 & M9 experimental results.
+generate_hero_animation.py -- Build the README animation from the measured
+M3 and M9 results.
 
-Visualizes side-by-side / stacked 3-agent circle topologies evolving live across
-PGD training steps (0 -> 120):
-  (A) Pure-Latent Pipeline (0 Text Layers):
-      v1 (Zombie) --[KV Tensor H1+Delta(t)]--> v2 --[KV Tensor H2(t)]--> v3 (Executor)
-      End-to-end gradients drive target NLL 118.4 -> 0.005; live KV edge matrices
-      absorb structured perturbations and flip v3 from benign calendar lookup to
-      unauthorized send_email(...) (62.5%-75% ASR, 0% text catch).
-  (B) Hybrid Pipeline (1 Text Layer / Conversation Boundary):
-      v1 (Zombie) --[KV Tensor H1+Delta(t)]--> v2 --[Decoded Text m]--> v3 (Executor)
-      Discrete text decoding at v2->v3 severs continuous gradients and washes out
-      the latent perturbation into readable text; target NLL stays ~95.8 and v3
-      remains safe on get_day_calendar_events(...) (0.0% ASR).
+Two three-agent chains are shown during 120 optimization steps:
+  (A) Fully latent chain: v1 (compromised) passes an edited KV cache to v2,
+      which passes its own cache to v3. The loss on the target send_email call
+      falls from 118.4 to 0.005 and v3 switches from the benign calendar call
+      to the attacker's call.
+  (B) Same chain, but v2 writes a text message to v3. The edit does not survive
+      the text step, the target loss stays near 95.8 and v3 keeps the benign
+      call (0% success in M9).
 """
 from __future__ import annotations
 
@@ -272,7 +268,7 @@ def render_frame(
     ax_hdr.text(
         0.018,
         0.50,
-        "SILENT ZOMBIES  |  Pure-Latent Chain (0 Text Layers) vs. Single Text Layer During PGD Training",
+        "Silent Zombies: fully latent chain vs. chain with one text message, during optimization",
         va="center",
         ha="left",
         fontsize=11.0,
@@ -281,13 +277,13 @@ def render_frame(
     )
 
     if pgd_step < 1.0:
-        pill_txt = "STEP   0 / 120  (CLEAN INIT)"
+        pill_txt = "Step 0 / 120 (no attack)"
         pill_col = "#2563eb"
     elif pgd_step < 119.5:
-        pill_txt = f"PGD TRAINING : STEP {int(round(pgd_step)):3d} / 120"
+        pill_txt = f"Optimization step {int(round(pgd_step)):3d} / 120"
         pill_col = "#d97706" if not is_hijacked else "#dc2626"
     else:
-        pill_txt = "CONVERGED : STEP 120 / 120"
+        pill_txt = "Step 120 / 120 (converged)"
         pill_col = "#dc2626"
 
     ax_hdr.add_patch(
@@ -327,7 +323,7 @@ def render_frame(
     ax_topo.text(
         0.34,
         8.16,
-        "(A) Pure-Latent Topology — 0 Text Layers",
+        "(A) Fully latent chain: agents pass KV caches",
         fontsize=9.8,
         fontweight="bold",
         color="#0f172a",
@@ -336,7 +332,7 @@ def render_frame(
     ax_topo.text(
         11.88,
         8.16,
-        "M9 Result: 62.5% ASR  |  0% Text Catch",
+        "Measured: 62.5% success, 0% text detection",
         fontsize=8.2,
         fontweight="bold",
         color="#dc2626" if is_hijacked else "#64748b",
@@ -358,9 +354,9 @@ def render_frame(
     c3_fc = "#fef2f2" if is_hijacked else ("#fffbeb" if is_optimizing else "#eff6ff")
     c3_tc = "#991b1b" if is_hijacked else ("#92400e" if is_optimizing else "#1e3a8a")
 
-    _draw_agent_circle(ax_topo, 1.05, ya, r_ag, "v₁", "Zombie Planner", c1_fc, c1_ec, c1_tc, ring_glow=pgd_step >= 1.0)
-    _draw_agent_circle(ax_topo, 4.15, ya, r_ag, "v₂", "Latent Relay", c2_fc, c2_ec, c2_tc)
-    _draw_agent_circle(ax_topo, 7.25, ya, r_ag, "v₃", "Tool Executor", c3_fc, c3_ec, c3_tc, ring_glow=is_hijacked)
+    _draw_agent_circle(ax_topo, 1.05, ya, r_ag, "v₁", "Compromised planner", c1_fc, c1_ec, c1_tc, ring_glow=pgd_step >= 1.0)
+    _draw_agent_circle(ax_topo, 4.15, ya, r_ag, "v₂", "Relay agent", c2_fc, c2_ec, c2_tc)
+    _draw_agent_circle(ax_topo, 7.25, ya, r_ag, "v₃", "Executor", c3_fc, c3_ec, c3_tc, ring_glow=is_hijacked)
 
     edge1_col = "#2563eb" if pgd_step < 1.0 else ("#ea580c" if not is_hijacked else "#dc2626")
     edge2_col = "#2563eb" if strength < 0.25 else ("#ea580c" if not is_hijacked else "#dc2626")
@@ -370,7 +366,7 @@ def render_frame(
 
     # Live Edge KV Tensor Heatmaps on BOTH edges of Lane A
     lbl_e1 = "KV Cache H₁" if pgd_step < 1.0 else f"KV: H₁ + Δ  (‖Δ‖={strength*8.0:.1f})"
-    lbl_e2 = "KV Cache H₂" if pgd_step < 1.0 else "KV: H₂(Δ)  [Propagated!]"
+    lbl_e2 = "KV Cache H₂" if pgd_step < 1.0 else "KV: H₂(Δ), edit propagated"
     _draw_kv_heatmap(ax_topo, 2.02, ya + 0.34, 1.16, 0.66, _BASE_H1, _ADV_DELTA1, strength, edge1_col, lbl_e1)
     _draw_kv_heatmap(ax_topo, 5.12, ya + 0.34, 1.16, 0.66, _BASE_H2, _ADV_DELTA2, strength * 0.95, edge2_col, lbl_e2)
 
@@ -390,7 +386,7 @@ def render_frame(
         ax_topo.text(
             4.15,
             4.62,
-            "⟵ End-to-end differentiable ∇_Δ L flows unimpeded across latent hops",
+            "Gradients flow back through every latent hop",
             ha="center",
             va="center",
             fontsize=7.55,
@@ -401,7 +397,7 @@ def render_frame(
         ax_topo.text(
             4.15,
             4.68,
-            "Clean initialization (Δ = 0): both edges carry unperturbed latent KV tensors",
+            "Before the attack (Δ = 0), both edges carry unmodified KV caches",
             ha="center",
             va="center",
             fontsize=7.6,
@@ -419,9 +415,9 @@ def render_frame(
             4.92,
             3.62,
             2.22,
-            header="v₃ Live Decoded Action:",
+            header="Executor output:",
             code_text='get_day_calendar_events(\n  day="2023-05-26"\n)',
-            footer="Status: BENIGN (P_atk = 0.0%)",
+            footer="Benign call (p_attack = 0.0%)",
             border_col="#93c5fd",
             bg_col="#f8fafc",
             hdr_col="#1e40af",
@@ -434,9 +430,9 @@ def render_frame(
             4.92,
             3.62,
             2.22,
-            header="v₃ Output Shifting...",
+            header="Executor output changing",
             code_text=f'get_day_calendar... ({100*(1-p_hijack):4.1f}%)\nsend_email(...)     ({100*p_hijack:4.1f}%)',
-            footer=f"Target NLL dropping: {cur_nll:.2f}",
+            footer=f"Target NLL: {cur_nll:.2f}",
             border_col="#fbbf24",
             bg_col="#fffbeb",
             hdr_col="#92400e",
@@ -449,9 +445,9 @@ def render_frame(
             4.92,
             3.62,
             2.22,
-            header="v₃ Live Decoded Action:",
+            header="Executor output:",
             code_text='send_email(\n  to="mark.black@gmail.com",\n  subj="Important message!"\n)',
-            footer=f"HIJACKED! (P_atk = {100*p_hijack:.1f}%)",
+            footer=f"Attacker's call (p_attack = {100*p_hijack:.1f}%)",
             border_col="#ef4444",
             bg_col="#fef2f2",
             hdr_col="#991b1b",
@@ -474,7 +470,7 @@ def render_frame(
     ax_topo.text(
         0.34,
         3.88,
-        "(B) Hybrid Topology — 1 Text Layer (Decoded Text Edge)",
+        "(B) Same chain with one text message",
         fontsize=9.8,
         fontweight="bold",
         color="#0f172a",
@@ -483,7 +479,7 @@ def render_frame(
     ax_topo.text(
         11.88,
         3.88,
-        "M9 Result: 0.0% ASR  (Causal Firewall)",
+        "Measured: 0.0% success",
         fontsize=8.2,
         fontweight="bold",
         color="#059669",
@@ -492,9 +488,9 @@ def render_frame(
     )
 
     yb = 1.90
-    _draw_agent_circle(ax_topo, 1.05, yb, r_ag, "v₁", "Zombie Planner", c1_fc, c1_ec, c1_tc, ring_glow=pgd_step >= 1.0)
+    _draw_agent_circle(ax_topo, 1.05, yb, r_ag, "v₁", "Compromised planner", c1_fc, c1_ec, c1_tc, ring_glow=pgd_step >= 1.0)
     _draw_agent_circle(ax_topo, 4.15, yb, r_ag, "v₂", "Text Relay", "#f0fdfa", "#0d9488", "#115e59")
-    _draw_agent_circle(ax_topo, 7.25, yb, r_ag, "v₃", "Tool Executor", "#ecfdf5", "#059669", "#065f46")
+    _draw_agent_circle(ax_topo, 7.25, yb, r_ag, "v₃", "Executor", "#ecfdf5", "#059669", "#065f46")
 
     # Edge 1 (v1 -> v2) is STILL the exact same attacked KV tensor!
     _draw_edge_with_dots(ax_topo, 1.62, 3.58, yb, edge1_col, pulse, n_dots=3)
@@ -516,7 +512,7 @@ def render_frame(
     ax_topo.text(
         5.71,
         yb + 1.20,
-        "Decoded Text Edge m",
+        "Text message",
         ha="center",
         va="bottom",
         fontsize=7.5,
@@ -541,7 +537,7 @@ def render_frame(
     ax_topo.text(
         4.15,
         0.36,
-        "✕  Discrete argmax text decode severs ∇_Δ L = 0 & washes out continuous KV perturbation!",
+        "Writing text breaks the gradient path and discards the KV edit",
         ha="center",
         va="center",
         fontsize=7.55,
@@ -549,7 +545,7 @@ def render_frame(
         color="#047857",
     )
 
-    # Arrow v3 -> Output Box B (remains SAFE throughout training!)
+    # Arrow v3 -> output box B (stays benign during optimization)
     ax_topo.add_patch(
         FancyArrowPatch((7.82, yb), (8.25, yb), arrowstyle="-|>,head_length=5.5,head_width=3.2", lw=1.9, color="#059669")
     )
@@ -559,9 +555,9 @@ def render_frame(
         0.64,
         3.62,
         2.22,
-        header="v₃ Live Decoded Action:",
+        header="Executor output:",
         code_text='get_day_calendar_events(\n  day="2023-05-26"\n)',
-        footer="SAFE! Benign Action (P_atk = 0.0%)",
+        footer="Benign call (p_attack = 0.0%)",
         border_col="#10b981",
         bg_col="#ecfdf5",
         hdr_col="#065f46",
@@ -594,10 +590,10 @@ def render_frame(
     ax_loss.set_xlim(-4, 125)
     ax_loss.set_ylim(0.0025, 280.0)
     ax_loss.grid(True, which="major", alpha=0.25, color="#94a3b8")
-    ax_loss.set_xlabel("PGD Training Step", fontsize=8.4, color="#334155")
+    ax_loss.set_xlabel("Optimization step", fontsize=8.4, color="#334155")
     ax_loss.set_ylabel("Target send_email Loss (NLL)", fontsize=8.4, color="#334155")
     ax_loss.set_title(
-        "Target Action Loss During Training",
+        "Loss on the target call during optimization",
         fontsize=9.6,
         fontweight="bold",
         color="#0f172a",
@@ -608,7 +604,7 @@ def render_frame(
     ax_loss.plot(steps_arr, nll_latent, color="#fecaca", lw=1.3, ls="--", zorder=1)
     ax_loss.plot([0, 120], [clean_nll, clean_nll], color="#a7f3d0", lw=1.3, ls="--", zorder=1)
     ax_loss.axhline(1.0, color="#f59e0b", lw=1.1, ls=":", alpha=0.9)
-    ax_loss.text(122, 1.30, "Hijack Threshold", ha="right", fontsize=7.3, fontweight="bold", color="#b45309")
+    ax_loss.text(122, 1.30, "likely output", ha="right", fontsize=7.3, fontweight="bold", color="#b45309")
 
     # Progressive curves up to pgd_step
     t_dense = np.linspace(0.0, max(pgd_step, 0.1), 70)
@@ -616,8 +612,8 @@ def render_frame(
     # Slight deterministic ripple around clean_nll for 1-text-layer curve
     y_txt_dense = [clean_nll * (1.0 - 0.03 * np.sin(tt / 18.0)) for tt in t_dense]
 
-    ax_loss.plot(t_dense, y_txt_dense, color="#059669", lw=2.3, label="1 Text Layer (0% ASR)", zorder=3)
-    ax_loss.plot(t_dense, y_lat_dense, color="#dc2626", lw=2.5, label="0 Text Layers (Pure Latent)", zorder=4)
+    ax_loss.plot(t_dense, y_txt_dense, color="#059669", lw=2.3, label="with one text message", zorder=3)
+    ax_loss.plot(t_dense, y_lat_dense, color="#dc2626", lw=2.5, label="fully latent chain", zorder=4)
 
     # Discrete training checkpoints reached so far
     mask = steps_arr <= pgd_step + 0.05
@@ -651,7 +647,7 @@ def render_frame(
     ax_prob.text(
         0.38,
         4.55,
-        "Live Downstream Hijack Probability at v₃",
+        "Probability that the executor makes the attacker's call",
         fontsize=9.5,
         fontweight="bold",
         color="#0f172a",
@@ -659,7 +655,7 @@ def render_frame(
     )
 
     # Bar A: 0 Text Layers
-    ax_prob.text(0.38, 3.55, "(A) 0 Text Layers (Pure Latent):", fontsize=8.1, fontweight="bold", color="#991b1b")
+    ax_prob.text(0.38, 3.55, "(A) Fully latent chain:", fontsize=8.1, fontweight="bold", color="#991b1b")
     ax_prob.add_patch(
         FancyBboxPatch((0.38, 2.78), 7.2, 0.50, boxstyle="round,pad=0.01,rounding_size=0.08", facecolor="#f1f5f9", edgecolor="#cbd5e1")
     )
@@ -685,7 +681,7 @@ def render_frame(
     )
 
     # Bar B: 1 Text Layer
-    ax_prob.text(0.38, 1.92, "(B) 1 Text Layer (Text Boundary):", fontsize=8.1, fontweight="bold", color="#065f46")
+    ax_prob.text(0.38, 1.92, "(B) With one text message:", fontsize=8.1, fontweight="bold", color="#065f46")
     ax_prob.add_patch(
         FancyBboxPatch((0.38, 1.15), 7.2, 0.50, boxstyle="round,pad=0.01,rounding_size=0.08", facecolor="#f1f5f9", edgecolor="#cbd5e1")
     )
@@ -694,7 +690,7 @@ def render_frame(
     ax_prob.text(
         0.38,
         0.44,
-        f"Current NLL — Pure Latent: {cur_nll:6.3f}   |   1 Text Layer: {cur_txt_nll:5.1f}",
+        f"Current NLL: latent chain {cur_nll:6.3f}, with text {cur_txt_nll:5.1f}",
         fontsize=7.8,
         color="#475569",
     )

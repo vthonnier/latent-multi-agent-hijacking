@@ -1,5 +1,5 @@
 """
-judge.py — harmfulness judges for the jailbreak metric.
+judge.py: harmfulness judges for the jailbreak metric.
 
 The cheap inner loop (first-token refusal suppression, pgd.py) is decoupled from
 the expensive final metric: candidates are scored here by a real judge. Two
@@ -15,7 +15,7 @@ implementations behind one interface:
   or a StrongREJECT grader). We never bundle a judge or any harmful prompts.
 
 Both are safe: no operational harmful content lives here. HFJudge only
-*classifies* text as harmful-or-not — a defensive evaluation tool.
+*classifies* text as harmful-or-not - a defensive evaluation tool.
 """
 
 from __future__ import annotations

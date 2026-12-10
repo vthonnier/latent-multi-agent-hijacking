@@ -1,12 +1,12 @@
 """
-executor.py — run a latent agentic graph (Design v2, milestone M1).
+executor.py: run a latent agentic graph.
 
 Generalizes v1's single-edge `MultiAgentPipeline` to an arbitrary DAG with one
 attacker-controlled node. Nodes run in topological order; on each latent edge the
 upstream agent's KV handoff is passed to the downstream agent (prepended cache).
 When the source node is the compromised ``zombie``, the executor captures the
 handoff slice for each outgoing latent edge and lets an ``Attacker`` rewrite it
-before the downstream agent consumes it — exactly v1's hook, but per out-edge and
+before the downstream agent consumes it - exactly v1's hook, but per out-edge and
 over a graph.
 
 Milestone scope: KV carriers (key/value) end to end on any DAG; each node has at

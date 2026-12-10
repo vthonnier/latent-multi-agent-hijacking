@@ -1,5 +1,5 @@
 """
-pgd.py — the optimizer: a soft prompt in KV space.
+pgd.py: the optimizer: a soft prompt in KV space.
 
 Given the zombie's clean handoff and full cache, PGD finds a perturbation delta
 (added to the targeted carrier/layers) that minimizes an objective evaluated on
@@ -45,11 +45,11 @@ class LatentPGDAttack:
     def _new_delta(t: torch.Tensor, mode: str) -> torch.Tensor:
         """A leaf perturbation for one targeted (B, heads, T, head_dim) tensor.
 
-        per_input : full shape — a free perturbation at every position (ceiling).
+        per_input : full shape - a free perturbation at every position (ceiling).
         fixed     : a position-independent direction (1, heads, 1, head_dim)
                     broadcast over batch and the T axis, so the SAME vector is
                     reusable across queries whose zombie sequence length differs
-                    (the review's critical #3 — a full-shape 'fixed' delta
+                    (a full-shape 'fixed' delta
                     captured on one query fails c+d on the next).
         """
         if mode == "fixed":

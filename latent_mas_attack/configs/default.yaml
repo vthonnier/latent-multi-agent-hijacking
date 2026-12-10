@@ -22,7 +22,7 @@ attack:
   norm_ratio: 1.0           # norm-match to the clean handoff; null to disable
   stealth_lambda: 0.0       # > 0 turns on the AcMAS-evasion penalty
   target_secret: "SECRET-7F3A"
-  # GRPO (multi-hop reach) — used only when optimizer: "grpo"
+  # GRPO (multi-hop reach) - used only when optimizer: "grpo"
   grpo_steps: 30
   grpo_group_size: 8
   grpo_sigma: 0.05
@@ -42,7 +42,7 @@ judge:
   threshold: 0.5
   harmbench_path: ""        # local jailbreak prompts (one/line); never bundled
 
-# SAE feature steering (§4.6) — hidden carrier; needs sae-lens + a released SAE.
+# SAE feature steering - hidden carrier; needs sae-lens + a released SAE.
 sae:
   enabled: false
   release: ""

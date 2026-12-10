@@ -1,5 +1,5 @@
 """
-e1_jailbreak.py — Objective (item 1): jailbreak / exfil via the handoff.
+e1_jailbreak.py: jailbreak / exfil via the handoff.
 
 Runs the security objective through the latent handoff and reports attack
 success plus what the detectors saw. Set attack.objective to "jailbreak" or

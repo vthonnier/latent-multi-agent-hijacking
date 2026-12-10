@@ -1,5 +1,5 @@
 """
-topology.py — the agentic-graph abstraction (Design v2, milestone M1).
+topology.py: the agentic-graph abstraction.
 
 A latent agentic system is a directed graph of tool-using agents that hand off
 *latent* state (KV cache / hidden state) on their edges instead of text. This

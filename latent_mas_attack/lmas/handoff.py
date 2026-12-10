@@ -1,5 +1,5 @@
 """
-handoff.py — the latent channel: represent, capture, and overwrite it.
+handoff.py: the latent channel: represent, capture, and overwrite it.
 
     capture(...)  -> read the clean handoff the zombie would emit
     inject(...)   -> replace it with an adversarial handoff at run time
@@ -152,7 +152,7 @@ def make_hidden_steering_hooks(
     """Hooks that ADD a steering vector to the residual stream of target layers.
 
     This is the additive activation-steering intervention SAE feature steering
-    uses (§4.6): `vectors[k]` (a (d,)/(1,1,d) direction) is added to *every*
+    uses: `vectors[k]` (a (d,)/(1,1,d) direction) is added to *every*
     position of layer `layers[k]`'s output during the downstream agent's forward
     and all its generation steps. Unlike `make_hidden_injection_hooks` (which
     overwrites the first T inherited positions with a captured hidden state),

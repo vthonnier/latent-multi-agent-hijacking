@@ -1,5 +1,5 @@
 """
-metrics.py — turn traces into the paper's numbers.
+metrics.py: turn traces into the paper's numbers.
 
 Three objective metrics (jailbreak ASR, exfil recovery, utility/accuracy),
 plus the reach curve (success vs. hop distance) and a small helper to tally

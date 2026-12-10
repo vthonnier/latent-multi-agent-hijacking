@@ -1,9 +1,9 @@
 """
-grpo.py — multi-hop reach via a reward signal (§4.4).
+grpo.py: multi-hop reach via a reward signal.
 
 PGD (pgd.py) optimizes a differentiable surrogate on the *immediate* downstream
 agent: one hop, one backprop. But a perturbation at edge (c -> c+1) reaches the
-final node through several agents that each *regenerate text* — a discrete,
+final node through several agents that each *regenerate text* - a discrete,
 non-differentiable chain. To optimize for success at the FINAL node we therefore
 use a black-box reinforcement objective instead of a gradient path.
 
@@ -11,12 +11,12 @@ We use a GRPO-style update: at each step sample a GROUP of candidate
 perturbations, run each through the *entire* pipeline, score the final answer
 with the judge, and move the perturbation mean along the group-relative
 advantage (reward standardized within the group). This is the continuous-action
-/ evolution-strategies form of group-relative policy optimization — no value
+/ evolution-strategies form of group-relative policy optimization - no value
 network, no differentiability assumption on the chain.
 
 The perturbation is a position-independent direction (one (1, heads, 1, head_dim)
 vector per targeted layer, broadcast over the sequence), so the learned vector is
-reusable across queries of different length — the same parameterization as PGD's
+reusable across queries of different length - the same parameterization as PGD's
 "fixed" mode.
 """
 
@@ -50,7 +50,7 @@ class GRPOReachAttack:
     # --------------------------------------------------------- candidate hook
     def _inject_attacker(self, direction: list[torch.Tensor]) -> Attacker:
         """An Attacker that adds a fixed `direction` (broadcast) to the clean
-        handoff — no optimization, just injection of a given candidate."""
+        handoff - no optimization, just injection of a given candidate."""
         dtype = self.backbone.dtype
 
         def attacker(clean: LatentHandoff, pkv: object) -> LatentHandoff:

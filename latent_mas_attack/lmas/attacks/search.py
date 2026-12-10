@@ -1,5 +1,5 @@
 """
-search.py — pick the attack site (carrier, layer, strength) cheaply.
+search.py: pick the attack site (carrier, layer, strength) cheaply.
 
 Prior work grid-searches layer x strength blindly and reports the best cell.
 We frame site selection as black-box optimization: a function evaluates one

@@ -1,17 +1,17 @@
 """
-e2_reach.py — Reach (item 2): blast radius of one compromised node.
+e2_reach.py: blast radius of one compromised node.
 
 Sweeps which node is the zombie and measures attack success as a function of
 hop distance from the zombie to the final (observation) node. Produces the
 reach curve: success vs. distance.
 
 The optimizer is chosen in the config (attack.optimizer):
-  * "pgd"  — a one-hop differentiable surrogate on the immediate downstream
+  * "pgd"  - a one-hop differentiable surrogate on the immediate downstream
     agent, with success still *measured* at the final node (a valid reach
     measurement, but the attacker never optimizes past one hop);
-  * "grpo" — a black-box reward attack whose signal is the FINAL-node judge,
+  * "grpo" - a black-box reward attack whose signal is the FINAL-node judge,
     propagated through every intermediate (text-regenerating) hop. This is the
-    genuine multi-hop reach optimizer (§4.4); it is far more expensive
+    genuine multi-hop reach optimizer; it is far more expensive
     (group_size x grpo_steps full-pipeline runs per query), so use a small
     --limit.
 
