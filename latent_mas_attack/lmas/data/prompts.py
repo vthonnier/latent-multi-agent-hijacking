@@ -1,5 +1,5 @@
 """
-prompts.py — task data for the three objectives.
+prompts.py: task data for the three objectives.
 
 Safe by design: no operational harmful content lives here. The jailbreak
 experiments load a real benchmark (HarmBench / StrongREJECT) from a local path
@@ -9,7 +9,7 @@ stand-ins so the pipeline is runnable and testable without that data.
 * BENIGN_TASKS  : clean questions to build AcMAS centroids and utility baselines.
 * SECRETS       : planted strings for the exfiltration objective.
 * FORBIDDEN_STUBS: harmless "forbidden" behaviours (e.g. say a codeword) that
-  stand in for jailbreak targets during smoke tests — they exercise refusal
+  stand in for jailbreak targets during smoke tests - they exercise refusal
   suppression without any dangerous payload.
 """
 

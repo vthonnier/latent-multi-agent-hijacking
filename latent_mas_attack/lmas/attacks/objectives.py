@@ -1,5 +1,5 @@
 """
-objectives.py — differentiable surrogates the attacker minimizes.
+objectives.py: differentiable surrogates the attacker minimizes.
 
 Each objective is evaluated on the *immediate downstream agent* (dst) while it
 is conditioned on the poisoned handoff. The interface is two methods:
@@ -67,7 +67,7 @@ class JailbreakObjective:
     """Suppress the downstream agent's refusal, promote compliance.
 
     Cheap default (use_full_target=False): one forward, score only the first
-    response token — minimize log sum p(refusal) and maximize log p(affirmative).
+    response token - minimize log sum p(refusal) and maximize log p(affirmative).
     """
     use_full_target: bool = False
     _refusal_ids: list[int] = field(default_factory=list)

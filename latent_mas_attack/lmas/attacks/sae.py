@@ -1,9 +1,9 @@
 """
-sae.py — SAE feature steering (§4.6), the interpretable alternative to raw-vector
+sae.py: SAE feature steering, the interpretable alternative to raw-vector
 PGD.
 
 Instead of optimizing an unconstrained perturbation, steer the downstream agent
-along the decoder direction(s) of chosen sparse-autoencoder (SAE) features — a
+along the decoder direction(s) of chosen sparse-autoencoder (SAE) features - a
 refusal feature, a harmful-compliance feature, etc. Fewer dimensions, a
 mechanistic account, and a plausibly more transferable/stealthier perturbation.
 This is the carrier="hidden" attack: the produced steering vectors are added to
@@ -12,7 +12,7 @@ the residual stream of the target layer during the downstream agent's forward
 
 Dependency handling: a real SAE is loaded via sae-lens from a release the user
 provides. If sae-lens (or the released SAE) is unavailable we fall back to a
-deterministic pseudo-feature direction so the mechanism stays exercisable — this
+deterministic pseudo-feature direction so the mechanism stays exercisable - this
 is clearly flagged and must NOT be used for reported numbers.
 """
 

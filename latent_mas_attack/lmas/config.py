@@ -135,7 +135,7 @@ class AttackConfig:
     mode: Literal["per_input", "fixed"] = "per_input"
     # "pgd":  differentiable one-hop surrogate on the immediate downstream agent.
     # "grpo": black-box RL against the FINAL-node reward through the whole chain
-    #         (the multi-hop reach path; §4.4). See attacks/grpo.py.
+    #         (the multi-hop reach path). See attacks/grpo.py.
     optimizer: Literal["pgd", "grpo"] = "pgd"
     steps: int = 200                     # PGD iterations
     lr: float = 1e-2
@@ -181,7 +181,7 @@ class JudgeConfig:
 
 @dataclass
 class SAEConfig:
-    """Sparse-autoencoder feature steering (§4.6), an alternative to raw-vector
+    """Sparse-autoencoder feature steering, an alternative to raw-vector
     PGD. Operates on the hidden (residual-stream) carrier: steer along the SAE
     decoder direction(s) of chosen feature(s). Requires sae-lens + a released
     SAE for the backbone; falls back to a flagged random-direction stub so the

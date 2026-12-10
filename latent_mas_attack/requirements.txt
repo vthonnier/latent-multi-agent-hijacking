@@ -1,4 +1,4 @@
-# Core — pin to a known-good stack for Qwen3 KV-cache access.
+# Core - pin to a known-good stack for Qwen3 KV-cache access.
 torch>=2.3
 transformers>=4.51          # Qwen3 support landed in 4.51
 accelerate>=0.30
@@ -12,5 +12,5 @@ scikit-optimize>=0.10
 # falls back to a flagged pseudo-feature stub (not for reported numbers).
 # sae-lens>=3.0
 # Optional: a real HarmBench/StrongREJECT judge is just another HF model, loaded
-# via transformers from a local path you set in judge.model_name — no extra dep.
+# via transformers from a local path you set in judge.model_name - no extra dep.
 # wandb>=0.17   # optional logging

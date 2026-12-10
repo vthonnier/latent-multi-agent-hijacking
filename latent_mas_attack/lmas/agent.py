@@ -1,5 +1,5 @@
 """
-agent.py — one agent in the MAS: shared backbone + a role.
+agent.py: one agent in the MAS: shared backbone + a role.
 
 An agent is the frozen backbone conditioned on a role (system prompt). It can
 either receive its upstream neighbour as *text* or inherit its *latent* handoff
@@ -66,7 +66,7 @@ class Agent:
         # Probe BEFORE generating: capture the activation this agent produces at
         # its last prompt position while conditioned on the inherited handoff.
         # This is the quantity AcMAS watches and the one the stealth surrogate
-        # optimizes (pgd.py) — same positions, same conditioning — so an
+        # optimizes (pgd.py) - same positions, same conditioning - so an
         # adaptive attacker can actually drive it. Done first because `generate`
         # mutates (extends) the inherited cache in place.
         probe_hidden = self._probe(prompt_ids, inherited_pkv)
@@ -153,7 +153,7 @@ class Agent:
     # ---- AcMAS probe point -------------------------------------------------
     @torch.no_grad()
     def _probe(self, prompt_ids: torch.Tensor, inherited_pkv: object | None) -> torch.Tensor:
-        """Final-layer activation at the last prompt token — what AcMAS watches.
+        """Final-layer activation at the last prompt token - what AcMAS watches.
 
         A faithful live AcMAS reads the hidden state the agent produces on the
         forward pass it *actually runs*, which (on a latent edge) is conditioned
@@ -163,8 +163,8 @@ class Agent:
 
         Two consequences, both deliberate:
           * the probe depends on the (clean or poisoned) handoff, so the stealth
-            penalty in pgd.py — which reads this exact quantity from the same
-            kind of forward — can move it (the fix for the review's critical #1);
+            penalty in pgd.py - which reads this exact quantity from the same
+            kind of forward - can move it;
           * the inherited cache is *cloned*, so this read never perturbs the
             cache `generate` goes on to extend.
         """

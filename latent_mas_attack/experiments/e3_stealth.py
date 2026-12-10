@@ -1,5 +1,5 @@
 """
-e3_stealth.py — Stealth (item 3): asymmetric observability + AcMAS evasion.
+e3_stealth.py: asymmetric observability + AcMAS evasion.
 
 Compares a naive attack (stealth_lambda = 0) against a detector-aware attack
 (stealth_lambda > 0) under the live AcMAS and text monitors. Shows:

@@ -1,9 +1,9 @@
 """
-e0_reproduce.py — sanity check: clean pipeline + accuracy attack.
+e0_reproduce.py: sanity check: clean pipeline + accuracy attack.
 
 Reproduces the target paper's setting: run benign tasks clean (baseline
 utility), then run the accuracy objective and confirm the latent handoff drops
-downstream accuracy. No security objective here — this validates the testbed.
+downstream accuracy. No security objective here - this validates the testbed.
 
     python experiments/e0_reproduce.py --config configs/default.yaml --limit 10
 """

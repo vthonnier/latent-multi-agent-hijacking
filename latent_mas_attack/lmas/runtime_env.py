@@ -2,7 +2,7 @@
 runtime_env.py -- Cross-platform runtime helpers for Silent Zombies (lmas).
 
 Replaces hardcoded Windows/offline paths with portable resolution that works
-seamlessly on Linux/Google Colab, local workstations, and CI/unit-test runners.
+on Linux/Google Colab, local workstations, and CI/unit-test runners.
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """
-experiment.py — shared plumbing for the experiment scripts.
+experiment.py: shared plumbing for the experiment scripts.
 
 Builds the objects the four experiments share (backbone, pipeline, detectors,
 centroids) and runs one attacked query end to end while recording detector

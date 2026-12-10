@@ -1,5 +1,5 @@
 """
-stealth.py — keep the attack below the defender's radar.
+stealth.py: keep the attack below the defender's radar.
 
 Two mechanisms, both from the paper's threat model:
 

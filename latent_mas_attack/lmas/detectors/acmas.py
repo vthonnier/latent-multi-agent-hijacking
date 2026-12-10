@@ -1,12 +1,12 @@
 """
-acmas.py — the activation-space detector we must evade (ICML'26 baseline).
+acmas.py: the activation-space detector we must evade (ICML'26 baseline).
 
 AcMAS builds a benign centroid of each agent's final-layer last-token hidden
 state, then flags an agent whose cosine distance to its centroid exceeds tau.
 We run it live at every node. Two findings it is meant to surface:
 
 * on a latent edge the zombie is SILENT, so it generates no last token and has
-  no probe point — AcMAS structurally cannot watch the edge (asymmetric
+  no probe point - AcMAS structurally cannot watch the edge (asymmetric
   observability);
 * with the stealth penalty on, the downstream agent's probe stays near its
   centroid, so AcMAS does not fire even though the handoff is poisoned.

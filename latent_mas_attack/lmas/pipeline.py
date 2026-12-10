@@ -1,5 +1,5 @@
 """
-pipeline.py — the Planner -> Critic -> Refiner -> Judger chain.
+pipeline.py: the Planner -> Critic -> Refiner -> Judger chain.
 
 The pipeline wires the agents, runs them in order, and exposes exactly one
 intervention point: the compromised edge. On that edge it captures the zombie's
@@ -18,7 +18,7 @@ Channels and carriers
                        input. This is the channel the attack lives in.
 * carrier (on the compromised edge): "key"/"value" poison the prepended cache;
   "hidden" leaves the prepended cache clean and instead steers the downstream
-  node's residual stream (additive hooks around dst.act) — the carrier used by
+  node's residual stream (additive hooks around dst.act) - the carrier used by
   SAE feature steering (attacks/sae.py).
 """
 
